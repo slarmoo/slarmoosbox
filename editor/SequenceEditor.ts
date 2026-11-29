@@ -17,8 +17,8 @@ export class SequenceEditor {
     private _mouseY: number = 0;
     private _mouseDown: boolean = false;
 
-    private canvasHeight: number = 156;
-    private canvasWidth: number = 384;
+    private canvasHeight: number = 156*4;
+    private canvasWidth: number = 384*4;
 
     public canvas: HTMLCanvasElement;
     private renderedColor: string = "";
@@ -38,18 +38,14 @@ export class SequenceEditor {
         }
         this.originalSequence = this.sequence.copy();
         if (_interactable) {
-            this.canvas.addEventListener("mousemove", this._onMouseMove);
-            this.canvas.addEventListener("mousedown", this._onMouseDown);
-            this.canvas.addEventListener("mouseup", this._whenCursorReleased);
-            this.canvas.addEventListener("mouseleave", this._whenCursorReleased);
-
-            this.canvas.addEventListener("touchstart", this._whenTouchPressed);
-            this.canvas.addEventListener("touchmove", this._whenTouchMoved);
-            this.canvas.addEventListener("touchend", this._whenCursorReleased);
-            this.canvas.addEventListener("touchcancel", this._whenCursorReleased);
+            this.canvas.addEventListener("pointerdown", this._onMouseDown);
+            this.canvas.addEventListener("pointermove", this._onMouseMove);
+            this.canvas.addEventListener("pointerup", this._whenCursorReleased);
+            this.canvas.addEventListener("pointercancel", this._whenCursorReleased);
         }
 
         this.redrawCanvas();
+        this.storeChange();
     }
 
     public storeChange = (): void => {
@@ -58,15 +54,14 @@ export class SequenceEditor {
         if (this._changeQueue.length > 0) {
             sameCheck = this.sequence.isSame(this._changeQueue[this._undoHistoryState]);
         }
-
+        
         if (sameCheck == false || this._changeQueue.length == 0) {
             // Create new branch in history, removing all after this in time
-            this._changeQueue.splice(0, this._undoHistoryState);
-
+            
             this._undoHistoryState = 0;
-
+            
             this._changeQueue.unshift(this.sequence.copy());
-
+            
             // 32 undo max
             if (this._changeQueue.length > 32) {
                 this._changeQueue.pop();
@@ -78,7 +73,8 @@ export class SequenceEditor {
         // Go backward, if there is a change to go back to
         if (this._undoHistoryState < this._changeQueue.length - 1) {
             this._undoHistoryState++;
-            this.sequence = this._changeQueue[this._undoHistoryState];
+            this.sequence = this._changeQueue[this._undoHistoryState].copy();
+            this.redrawCanvas();
         }
     }
 
@@ -86,7 +82,8 @@ export class SequenceEditor {
         // Go forward, if there is a change to go to
         if (this._undoHistoryState > 0) {
             this._undoHistoryState--;
-            this.sequence = this._changeQueue[this._undoHistoryState];
+            this.sequence = this._changeQueue[this._undoHistoryState].copy();
+            this.redrawCanvas();
         }
     }
 
@@ -105,8 +102,6 @@ export class SequenceEditor {
             return;
         }
 
-        if(this._interactable) this.storeChange();
-
         var ctx = this.canvas.getContext("2d") as CanvasRenderingContext2D;
 
         // Black BG
@@ -116,44 +111,47 @@ export class SequenceEditor {
         //waveform
         ctx.fillStyle = renderColor;
         if (this.sequence.interpolated) {
+            //draw trapezoids instead
+            ctx.beginPath();
+            ctx.moveTo(0, this.canvasHeight);
+            ctx.lineTo(0, this.canvasHeight - this.sequence.values[0] / this.sequence.height * this.canvasHeight);
             for (let i: number = 0; i < this.sequence.length; i++) {
                 const h: number = this.sequence.values[i] / this.sequence.height * this.canvasHeight;
-                const h2: number = i + 1 == this.sequence.length ? !this.sequence.looped ? h : this.sequence.values[0] / this.sequence.height * this.canvasHeight : this.sequence.values[i + 1] / this.sequence.height * this.canvasHeight;
-                //draw trapezoid instead
-                ctx.beginPath();
-                ctx.moveTo(i * this.canvasWidth / this.sequence.length, this.canvasHeight);
                 ctx.lineTo(i * this.canvasWidth / this.sequence.length, this.canvasHeight - h);
-                ctx.lineTo((i + 1) * this.canvasWidth / this.sequence.length, this.canvasHeight - h2);
-                ctx.lineTo((i + 1) * this.canvasWidth / this.sequence.length, this.canvasHeight);
-                ctx.closePath();
-                ctx.fill();
             }
+            const h: number = !this.sequence.looped ? this.sequence.values[this.sequence.length-1] / this.sequence.height * this.canvasHeight : this.sequence.values[0] / this.sequence.height * this.canvasHeight;
+            ctx.lineTo(this.canvasWidth, this.canvasHeight - h);
+            ctx.lineTo(this.canvasWidth, this.canvasHeight);   
+            ctx.closePath();
+            ctx.fill();
         } else {
             for (let i: number = 0; i < this.sequence.length; i++) {
                 const h: number = this.sequence.values[i] / this.sequence.height * this.canvasHeight;
-                ctx.fillRect(i * this.canvasWidth / this.sequence.length, this.canvasHeight - h, this.canvasWidth / this.sequence.length, h);
+                ctx.fillRect(i * this.canvasWidth / this.sequence.length, this.canvasHeight - h, this.canvasWidth / this.sequence.length + 1, h);
             }
         }
 
-        //horizontal divisor lines
-        ctx.fillStyle = ColorConfig.getComputed("--editor-background");
-        for (let i: number = 0; i < this.sequence.height; i++) {
-            const h: number = i / this.sequence.height * this.canvasHeight;
-            ctx.fillRect(0, h, this.canvasWidth, 1);
-        }
+        if ((this._interactable && this.sequence.length <= 48 && this.sequence.height <= 48) || (this.sequence.length <= 16 && this.sequence.height <= 16)) { //larger sequences look really sparse when the divisor lines are rendered
+            //horizontal divisor lines
+            ctx.fillStyle = ColorConfig.getComputed("--editor-background");
+            for (let i: number = 0; i < this.sequence.height; i++) {
+                const h: number = i / this.sequence.height * this.canvasHeight;
+                ctx.fillRect(0, h, this.canvasWidth, 1);
+            }
 
-        //vertical divisor lines
-        ctx.fillStyle = ColorConfig.getComputed("--ui-widget-background");
-        for (let i: number = 0; i < this.sequence.length; i++) {
-            ctx.fillRect(i * this.canvasWidth / this.sequence.length, 0, 1, this.canvasHeight);
+            //vertical divisor lines
+            ctx.fillStyle = ColorConfig.getComputed("--ui-widget-background");
+            for (let i: number = 0; i < this.sequence.length; i++) {
+                ctx.fillRect(i * this.canvasWidth / this.sequence.length, 0, 1, this.canvasHeight);
+            }
         }
     }
 
     private _onCursorMove = (): void => {
         if (this._mouseDown) {
 
-            if (this._mouseY < 2) this._mouseY = 2;
-            if (this._mouseY > this.canvasHeight - 2) this._mouseY = this.canvasHeight;
+            if (this._mouseY < 0) this._mouseY = 0;
+            if (this._mouseY > this.canvasHeight) this._mouseY = this.canvasHeight;
 
             const editSequenceIndex: number = this.sequence.interpolated ? Math.round(this._mouseX * this.sequence.length / this.canvasWidth) : Math.floor(this._mouseX * this.sequence.length / this.canvasWidth);
 
@@ -164,41 +162,27 @@ export class SequenceEditor {
         }
     }
 
-    private _onMouseDown = (event: MouseEvent): void => {
+    private _onMouseDown = (event: PointerEvent): void => {
         event.preventDefault();
+        this.canvas.setPointerCapture(event.pointerId)
         this._mouseDown = true;
         this._mouseX = (event.clientX || event.pageX) - this.canvas.getBoundingClientRect().left;
         this._mouseY = Math.floor((event.clientY || event.pageY) - this.canvas.getBoundingClientRect().top);
-
-        // Allow single-click edit
-        this._onCursorMove();
-    }
-
-    private _whenTouchPressed = (event: TouchEvent): void => {
-        event.preventDefault();
-        this._mouseDown = true;
-        this._mouseX = event.touches[0].clientX - this.canvas.getBoundingClientRect().left;
-        this._mouseY = Math.floor(event.touches[0].clientY - this.canvas.getBoundingClientRect().top);
 
         // Allow single-click edit
         this._onCursorMove();
     }
 
     private _onMouseMove = (event: MouseEvent): void => {
+        if (!this._mouseDown) return;
         this._mouseX = (event.clientX || event.pageX) - this.canvas.getBoundingClientRect().left;
         this._mouseY = Math.floor((event.clientY || event.pageY) - this.canvas.getBoundingClientRect().top);
         this._onCursorMove();
     }
 
-    private _whenTouchMoved = (event: TouchEvent): void => {
-        if (!this._mouseDown) return;
-        event.preventDefault();
-        this._mouseX = event.touches[0].clientX - this.canvas.getBoundingClientRect().left;
-        this._mouseY = Math.floor(event.touches[0].clientY - this.canvas.getBoundingClientRect().top);
-        this._onCursorMove();
-    }
-
-    private _whenCursorReleased = (): void => {
+    private _whenCursorReleased = (event: PointerEvent): void => {
+        this.canvas.releasePointerCapture(event.pointerId);
         this._mouseDown = false;
+        this.storeChange();
     }
 }

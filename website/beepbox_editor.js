@@ -1128,9 +1128,9 @@ var beepbox = (function (exports) {
     Config.perEnvelopeBoundMax = 2;
     Config.randomEnvelopeSeedMax = 63;
     Config.randomEnvelopeStepsMax = 32;
-    Config.maxEnvelopeSequenceCount = 16;
-    Config.envelopeSequenceHeightMax = 16;
-    Config.envelopeSequenceLengthMax = 16;
+    Config.maxEnvelopeSequenceCount = 63;
+    Config.envelopeSequenceHeightMax = 63;
+    Config.envelopeSequenceLengthMax = 63;
     Config.pickedStringDispersionCenterFreq = 6000.0;
     Config.pickedStringDispersionFreqScale = 0.3;
     Config.pickedStringDispersionFreqMult = 4.0;
@@ -1666,7 +1666,7 @@ var beepbox = (function (exports) {
             return (_a = EditorConfig.presetCategories[0].presets.dictionary) === null || _a === void 0 ? void 0 : _a[TypePresets === null || TypePresets === void 0 ? void 0 : TypePresets[instrument]];
         }
     }
-    EditorConfig.version = "1.4.17";
+    EditorConfig.version = "1.4.18";
     EditorConfig.versionDisplayName = "Slarmoo's Box " + EditorConfig.version;
     EditorConfig.releaseNotesURL = "./patch_notes.html";
     EditorConfig.isOnMac = /^Mac/i.test(navigator.platform) || /Mac OS X/i.test(navigator.userAgent) || /^(iPhone|iPad|iPod)/i.test(navigator.platform) || /(iPhone|iPad|iPod)/i.test(navigator.userAgent);
@@ -72622,8 +72622,8 @@ You should be redirected to the song at:<br /><br />
             this._mouseX = 0;
             this._mouseY = 0;
             this._mouseDown = false;
-            this.canvasHeight = 156;
-            this.canvasWidth = 384;
+            this.canvasHeight = 156 * 4;
+            this.canvasWidth = 384 * 4;
             this.renderedColor = "";
             this.storeChange = () => {
                 var sameCheck = true;
@@ -72631,7 +72631,6 @@ You should be redirected to the song at:<br /><br />
                     sameCheck = this.sequence.isSame(this._changeQueue[this._undoHistoryState]);
                 }
                 if (sameCheck == false || this._changeQueue.length == 0) {
-                    this._changeQueue.splice(0, this._undoHistoryState);
                     this._undoHistoryState = 0;
                     this._changeQueue.unshift(this.sequence.copy());
                     if (this._changeQueue.length > 32) {
@@ -72642,20 +72641,22 @@ You should be redirected to the song at:<br /><br />
             this.undo = () => {
                 if (this._undoHistoryState < this._changeQueue.length - 1) {
                     this._undoHistoryState++;
-                    this.sequence = this._changeQueue[this._undoHistoryState];
+                    this.sequence = this._changeQueue[this._undoHistoryState].copy();
+                    this.redrawCanvas();
                 }
             };
             this.redo = () => {
                 if (this._undoHistoryState > 0) {
                     this._undoHistoryState--;
-                    this.sequence = this._changeQueue[this._undoHistoryState];
+                    this.sequence = this._changeQueue[this._undoHistoryState].copy();
+                    this.redrawCanvas();
                 }
             };
             this._onCursorMove = () => {
                 if (this._mouseDown) {
-                    if (this._mouseY < 2)
-                        this._mouseY = 2;
-                    if (this._mouseY > this.canvasHeight - 2)
+                    if (this._mouseY < 0)
+                        this._mouseY = 0;
+                    if (this._mouseY > this.canvasHeight)
                         this._mouseY = this.canvasHeight;
                     const editSequenceIndex = this.sequence.interpolated ? Math.round(this._mouseX * this.sequence.length / this.canvasWidth) : Math.floor(this._mouseX * this.sequence.length / this.canvasWidth);
                     this.sequence.values[editSequenceIndex] = Math.round(this.sequence.height - this._mouseY * this.sequence.height / this.canvasHeight);
@@ -72665,33 +72666,23 @@ You should be redirected to the song at:<br /><br />
             };
             this._onMouseDown = (event) => {
                 event.preventDefault();
+                this.canvas.setPointerCapture(event.pointerId);
                 this._mouseDown = true;
                 this._mouseX = (event.clientX || event.pageX) - this.canvas.getBoundingClientRect().left;
                 this._mouseY = Math.floor((event.clientY || event.pageY) - this.canvas.getBoundingClientRect().top);
-                this._onCursorMove();
-            };
-            this._whenTouchPressed = (event) => {
-                event.preventDefault();
-                this._mouseDown = true;
-                this._mouseX = event.touches[0].clientX - this.canvas.getBoundingClientRect().left;
-                this._mouseY = Math.floor(event.touches[0].clientY - this.canvas.getBoundingClientRect().top);
                 this._onCursorMove();
             };
             this._onMouseMove = (event) => {
+                if (!this._mouseDown)
+                    return;
                 this._mouseX = (event.clientX || event.pageX) - this.canvas.getBoundingClientRect().left;
                 this._mouseY = Math.floor((event.clientY || event.pageY) - this.canvas.getBoundingClientRect().top);
                 this._onCursorMove();
             };
-            this._whenTouchMoved = (event) => {
-                if (!this._mouseDown)
-                    return;
-                event.preventDefault();
-                this._mouseX = event.touches[0].clientX - this.canvas.getBoundingClientRect().left;
-                this._mouseY = Math.floor(event.touches[0].clientY - this.canvas.getBoundingClientRect().top);
-                this._onCursorMove();
-            };
-            this._whenCursorReleased = () => {
+            this._whenCursorReleased = (event) => {
+                this.canvas.releasePointerCapture(event.pointerId);
                 this._mouseDown = false;
+                this.storeChange();
             };
             this.canvasHeight = 52 * scale;
             this.canvasWidth = 128 * scale;
@@ -72707,16 +72698,13 @@ You should be redirected to the song at:<br /><br />
             }
             this.originalSequence = this.sequence.copy();
             if (_interactable) {
-                this.canvas.addEventListener("mousemove", this._onMouseMove);
-                this.canvas.addEventListener("mousedown", this._onMouseDown);
-                this.canvas.addEventListener("mouseup", this._whenCursorReleased);
-                this.canvas.addEventListener("mouseleave", this._whenCursorReleased);
-                this.canvas.addEventListener("touchstart", this._whenTouchPressed);
-                this.canvas.addEventListener("touchmove", this._whenTouchMoved);
-                this.canvas.addEventListener("touchend", this._whenCursorReleased);
-                this.canvas.addEventListener("touchcancel", this._whenCursorReleased);
+                this.canvas.addEventListener("pointerdown", this._onMouseDown);
+                this.canvas.addEventListener("pointermove", this._onMouseMove);
+                this.canvas.addEventListener("pointerup", this._whenCursorReleased);
+                this.canvas.addEventListener("pointercancel", this._whenCursorReleased);
             }
             this.redrawCanvas();
+            this.storeChange();
         }
         redrawCanvas() {
             const sequenceData = this._changeQueue[this._undoHistoryState];
@@ -72731,39 +72719,40 @@ You should be redirected to the song at:<br /><br />
             if (!needsRedraw) {
                 return;
             }
-            if (this._interactable)
-                this.storeChange();
             var ctx = this.canvas.getContext("2d");
             ctx.fillStyle = ColorConfig.getComputed("--editor-background");
             ctx.fillRect(0, 0, this.canvasWidth, this.canvasHeight);
             ctx.fillStyle = renderColor;
             if (this.sequence.interpolated) {
+                ctx.beginPath();
+                ctx.moveTo(0, this.canvasHeight);
+                ctx.lineTo(0, this.canvasHeight - this.sequence.values[0] / this.sequence.height * this.canvasHeight);
                 for (let i = 0; i < this.sequence.length; i++) {
                     const h = this.sequence.values[i] / this.sequence.height * this.canvasHeight;
-                    const h2 = i + 1 == this.sequence.length ? !this.sequence.looped ? h : this.sequence.values[0] / this.sequence.height * this.canvasHeight : this.sequence.values[i + 1] / this.sequence.height * this.canvasHeight;
-                    ctx.beginPath();
-                    ctx.moveTo(i * this.canvasWidth / this.sequence.length, this.canvasHeight);
                     ctx.lineTo(i * this.canvasWidth / this.sequence.length, this.canvasHeight - h);
-                    ctx.lineTo((i + 1) * this.canvasWidth / this.sequence.length, this.canvasHeight - h2);
-                    ctx.lineTo((i + 1) * this.canvasWidth / this.sequence.length, this.canvasHeight);
-                    ctx.closePath();
-                    ctx.fill();
                 }
+                const h = !this.sequence.looped ? this.sequence.values[this.sequence.length - 1] / this.sequence.height * this.canvasHeight : this.sequence.values[0] / this.sequence.height * this.canvasHeight;
+                ctx.lineTo(this.canvasWidth, this.canvasHeight - h);
+                ctx.lineTo(this.canvasWidth, this.canvasHeight);
+                ctx.closePath();
+                ctx.fill();
             }
             else {
                 for (let i = 0; i < this.sequence.length; i++) {
                     const h = this.sequence.values[i] / this.sequence.height * this.canvasHeight;
-                    ctx.fillRect(i * this.canvasWidth / this.sequence.length, this.canvasHeight - h, this.canvasWidth / this.sequence.length, h);
+                    ctx.fillRect(i * this.canvasWidth / this.sequence.length, this.canvasHeight - h, this.canvasWidth / this.sequence.length + 1, h);
                 }
             }
-            ctx.fillStyle = ColorConfig.getComputed("--editor-background");
-            for (let i = 0; i < this.sequence.height; i++) {
-                const h = i / this.sequence.height * this.canvasHeight;
-                ctx.fillRect(0, h, this.canvasWidth, 1);
-            }
-            ctx.fillStyle = ColorConfig.getComputed("--ui-widget-background");
-            for (let i = 0; i < this.sequence.length; i++) {
-                ctx.fillRect(i * this.canvasWidth / this.sequence.length, 0, 1, this.canvasHeight);
+            if ((this._interactable && this.sequence.length <= 48 && this.sequence.height <= 48) || (this.sequence.length <= 16 && this.sequence.height <= 16)) {
+                ctx.fillStyle = ColorConfig.getComputed("--editor-background");
+                for (let i = 0; i < this.sequence.height; i++) {
+                    const h = i / this.sequence.height * this.canvasHeight;
+                    ctx.fillRect(0, h, this.canvasWidth, 1);
+                }
+                ctx.fillStyle = ColorConfig.getComputed("--ui-widget-background");
+                for (let i = 0; i < this.sequence.length; i++) {
+                    ctx.fillRect(i * this.canvasWidth / this.sequence.length, 0, 1, this.canvasHeight);
+                }
             }
         }
     }
@@ -85628,6 +85617,9 @@ You should be redirected to the song at:<br /><br />
                         break;
                     case "customNoteFilterSettings":
                         this.prompt = new CustomFilterPrompt(this.doc, this, true);
+                        break;
+                    case "customSongEQFilterSettings":
+                        this.prompt = new CustomFilterPrompt(this.doc, this, false, true);
                         break;
                     case "exportInstrument":
                         this.prompt = new InstrumentExportPrompt(this.doc);

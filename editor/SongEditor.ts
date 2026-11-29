@@ -2255,6 +2255,9 @@ export class SongEditor {
                 case "customNoteFilterSettings":
                     this.prompt = new CustomFilterPrompt(this.doc, this, true);
                     break;
+                case "customSongEQFilterSettings":
+                    this.prompt = new CustomFilterPrompt(this.doc, this, false, true);
+                    break;
                 case "exportInstrument":
                     this.prompt = new InstrumentExportPrompt(this.doc);//, this);
                     break;

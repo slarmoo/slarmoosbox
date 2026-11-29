@@ -23,7 +23,7 @@ export function prettyNumber(value: number): string {
 }
 
 export class EditorConfig {
-    public static readonly version: string = "1.4.17"; // Currently using patch versions in display (unlike JB)
+    public static readonly version: string = "1.4.18"; // Currently using patch versions in display (unlike JB)
     public static readonly versionDisplayName: string = "Slarmoo's Box " + EditorConfig.version;
 
     public static readonly releaseNotesURL: string = "./patch_notes.html";
