@@ -36,7 +36,7 @@ export class Box {
             }
             else {
                 this._label.setAttribute("font-size", "20");
-                this._label.style.setProperty("transform", "translate(0px, 0px)");
+                this._label.style.removeProperty("transform");
             }
 
             this._renderedIndex = index;
