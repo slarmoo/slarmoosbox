@@ -1328,6 +1328,10 @@ html {
   animation: dash-animation 20s infinite linear;
 }
 
+.beepboxEditor .dash-move[visibility="hidden"] {
+  animation: none;
+}
+
 .beepboxEditor .trackContainer {
 	flex-grow: 1;
 }
@@ -1363,7 +1367,7 @@ html {
 	-webkit-transition:opacity 0.17s linear;
     -moz-transition:opacity 0.17s linear;
     -o-transition:opacity 0.17s linear;
-    -ms-transition:opacity 0.17s linear; 
+    -ms-transition:opacity 0.17s linear;
     transition:opacity 0.17s linear;
 }
 
@@ -1615,7 +1619,7 @@ li.select2-results__option[role=group] > strong:hover {
 	font-weight: bold;
 	border-radius: 4px;
 	opacity: 0;
-	transform: translateX(-100%); 
+	transform: translateX(-100%);
 	transition: all 0.5s ease;
 	pointer-events: none;
 	z-index: 1000;
@@ -1712,7 +1716,7 @@ li.select2-results__option[role=group] > strong:hover {
 		align-items: center;
 		flex-grow: 1;
 	}
-	
+
 	.beepboxEditor .soundIcon {
 	  background: ${ColorConfig.editorBackground};
 	  display: inline-block;

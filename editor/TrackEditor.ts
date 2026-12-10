@@ -173,6 +173,7 @@ export class TrackEditor {
     }
 
     private _dragBoxSelection(): void {
+        if (this._doc.selection.boxSelectionX1 == this._mouseBar && this._doc.selection.boxSelectionY1 == this._mouseChannel) return;
         this._doc.selection.setTrackSelection(this._doc.selection.boxSelectionX0, this._mouseBar, this._doc.selection.boxSelectionY0, this._mouseChannel);
         this._doc.selection.selectionUpdated();
     }
