@@ -1296,11 +1296,14 @@ export class SongEditor {
         this._loopEditor.container,
     );
     private readonly _trackVisibleArea: HTMLDivElement = div({ style: "position: absolute; width: 100%; height: 100%; pointer-events: none;" });
+    private _renderedTrackScrollLeft: number = -1;
+    private _renderedTrackScrollTop: number = -1;
     private readonly _trackAndMuteContainer: HTMLDivElement = div({ class: "trackAndMuteContainer" },
         this._muteEditor.container,
         this._trackContainer,
         this._trackVisibleArea,
     );
+
     public readonly _barScrollBar: BarScrollBar = new BarScrollBar(this.doc);
     private readonly _trackArea: HTMLDivElement = div({ class: "track-area" },
         this._trackAndMuteContainer,
@@ -2367,8 +2370,16 @@ export class SongEditor {
         this._trackEditor.render();
         this._muteEditor.render();
 
-        this._trackAndMuteContainer.scrollLeft = this.doc.barScrollPos * this.doc.getBarWidth();
-        this._trackAndMuteContainer.scrollTop = this.doc.channelScrollPos * ChannelRow.patternHeight;
+        const trackScrollLeft: number = this.doc.barScrollPos * this.doc.getBarWidth();
+        const trackScrollTop: number = this.doc.channelScrollPos * ChannelRow.patternHeight;
+        if (this._renderedTrackScrollLeft != trackScrollLeft) {
+            this._renderedTrackScrollLeft = trackScrollLeft;
+            this._trackAndMuteContainer.scrollLeft = trackScrollLeft;
+        }
+        if (this._renderedTrackScrollTop != trackScrollTop) {
+            this._renderedTrackScrollTop = trackScrollTop;
+            this._trackAndMuteContainer.scrollTop = trackScrollTop;
+        }
 
         if (document.activeElement != this._patternEditor.modDragValueLabel && this._patternEditor.editingModLabel) {
             this._patternEditor.stopEditingModLabel(false);
@@ -3933,8 +3944,10 @@ export class SongEditor {
     }
 
     private _onTrackAreaScroll = (event: Event): void => {
-        this.doc.barScrollPos = (this._trackAndMuteContainer.scrollLeft / this.doc.getBarWidth());
-        this.doc.channelScrollPos = (this._trackAndMuteContainer.scrollTop / ChannelRow.patternHeight);
+      this._renderedTrackScrollLeft = this._trackAndMuteContainer.scrollLeft;
+      this._renderedTrackScrollTop = this._trackAndMuteContainer.scrollTop;
+      this.doc.barScrollPos = (this._renderedTrackScrollLeft / this.doc.getBarWidth());
+      this.doc.channelScrollPos = (this._renderedTrackScrollTop / ChannelRow.patternHeight);
         //this.doc.notifier.changed();
     }
 
