@@ -2,7 +2,7 @@
 
 import { ColorConfig } from "./ColorConfig";
 import { Config } from "../synth/SynthConfig";
-import { isMobile } from "./EditorConfig";
+import { isMobile, setAttributeIfChanged } from "./EditorConfig";
 import { SongDocument } from "./SongDocument";
 import { ChannelRow } from "./ChannelRow";
 import { SongEditor } from "./SongEditor";
@@ -315,15 +315,15 @@ export class TrackEditor {
         }
 
         if (this._mouseOver && !this._mousePressed && !selected && overTrackEditor) {
-            this._boxHighlight.setAttribute("x", "" + (1 + this._barWidth * bar));
-            this._boxHighlight.setAttribute("y", "" + (1 + Config.barEditorHeight + ChannelRow.patternHeight * channel));
-            this._boxHighlight.setAttribute("height", "" + (ChannelRow.patternHeight - 2));
-            this._boxHighlight.setAttribute("width", "" + (this._barWidth - 2));
+            setAttributeIfChanged(this._boxHighlight, "x", "" + (1 + this._barWidth * bar));
+            setAttributeIfChanged(this._boxHighlight, "y", "" + (1 + Config.barEditorHeight + ChannelRow.patternHeight * channel));
+            setAttributeIfChanged(this._boxHighlight, "height", "" + (ChannelRow.patternHeight - 2));
+            setAttributeIfChanged(this._boxHighlight, "width", "" + (this._barWidth - 2));
             this._boxHighlight.style.visibility = "visible";
         } else if ((this._mouseOver || ((this._mouseX >= bar * this._barWidth) && (this._mouseX < bar * this._barWidth + this._barWidth) && (this._mouseY > 0))) && (!overTrackEditor)) {
-            this._boxHighlight.setAttribute("x", "" + (1 + this._barWidth * bar));
-            this._boxHighlight.setAttribute("y", "1"); // The y is set to 1 instead of 0 due to the thickness of the box causing it to go slightly outside the frame at y=0.
-            this._boxHighlight.setAttribute("height", "" + (Config.barEditorHeight - 3));
+            setAttributeIfChanged(this._boxHighlight, "x", "" + (1 + this._barWidth * bar));
+            setAttributeIfChanged(this._boxHighlight, "y", "1"); // The y is set to 1 instead of 0 due to the thickness of the box causing it to go slightly outside the frame at y=0.
+            setAttributeIfChanged(this._boxHighlight, "height", "" + (Config.barEditorHeight - 3));
             this._boxHighlight.style.visibility = "visible";
         } else {
             this._boxHighlight.style.visibility = "hidden";
@@ -337,11 +337,11 @@ export class TrackEditor {
             const tip: number = ChannelRow.patternHeight * 0.4;
             const width: number = ChannelRow.patternHeight * 0.175;
 
-            this._upHighlight.setAttribute("fill", up && !this._touchMode ? ColorConfig.hoverPreview : ColorConfig.invertedText);
-            this._downHighlight.setAttribute("fill", !up && !this._touchMode ? ColorConfig.hoverPreview : ColorConfig.invertedText);
+            setAttributeIfChanged(this._upHighlight, "fill", up && !this._touchMode ? ColorConfig.hoverPreview : ColorConfig.invertedText);
+            setAttributeIfChanged(this._downHighlight, "fill", !up && !this._touchMode ? ColorConfig.hoverPreview : ColorConfig.invertedText);
 
-            this._upHighlight.setAttribute("d", `M ${center} ${middle - tip} L ${center + width} ${middle - base} L ${center - width} ${middle - base} z`);
-            this._downHighlight.setAttribute("d", `M ${center} ${middle + tip} L ${center + width} ${middle + base} L ${center - width} ${middle + base} z`);
+            setAttributeIfChanged(this._upHighlight, "d", `M ${center} ${middle - tip} L ${center + width} ${middle - base} L ${center - width} ${middle - base} z`);
+            setAttributeIfChanged(this._downHighlight, "d", `M ${center} ${middle + tip} L ${center + width} ${middle + base} L ${center - width} ${middle + base} z`);
 
             this._upHighlight.style.visibility = "visible";
             this._downHighlight.style.visibility = "visible";

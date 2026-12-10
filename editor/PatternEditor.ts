@@ -9,7 +9,7 @@ import { SongEditor } from "./SongEditor";
 import { HTML, SVG } from "imperative-html/dist/esm/elements-strict";
 import { Change, ChangeGroup, ChangeSequence, UndoableChange } from "./Change";
 import { ChangeVolume, FilterMoveData, ChangeTempo, ChangePan, ChangeReverb, ChangeDistortion, ChangeOperatorAmplitude, ChangeFeedbackAmplitude, ChangePulseWidth, ChangeDetune, ChangeVibratoDepth, ChangeVibratoSpeed, ChangeVibratoDelay, ChangePanDelay, ChangeChorus, ChangeEQFilterSimplePeak, ChangeNoteFilterSimplePeak, ChangeStringSustain, ChangeEnvelopeSpeed, ChangeSupersawDynamism, ChangeSupersawShape, ChangeSupersawSpread, ChangePitchShift, ChangeChannelBar, ChangeDragSelectedNotes, ChangeEnsurePatternExists, ChangeNoteTruncate, ChangeNoteAdded, ChangePatternSelection, ChangePinTime, ChangeSizeBend, ChangePitchBend, ChangePitchAdded, ChangeArpeggioSpeed, ChangeBitcrusherQuantization, ChangeBitcrusherFreq, ChangeEchoSustain, ChangeEQFilterSimpleCut, ChangeNoteFilterSimpleCut, ChangeFilterMovePoint, ChangeDuplicateSelectedReusedPatterns, ChangeHoldingModRecording, ChangeDecimalOffset, ChangePerEnvelopeSpeed, ChangeSongFilterMovePoint, ChangeRingMod, ChangeRingModHz, ChangeGranular, ChangeGrainSize, ChangeEnvelopeLowerBound, ChangeEnvelopeUpperBound, ChangeGrainFreq, ChangeGrainRange, ChangeEnvelopePitchStart, ChangeEnvelopePitchEnd } from "./changes";
-import { prettyNumber } from "./EditorConfig";
+import { prettyNumber, setAttributeIfChanged } from "./EditorConfig";
 import { EnvelopeEditor } from "./EnvelopeEditor";
 
 function makeEmptyReplacementElement<T extends Node>(node: T): T {
@@ -136,7 +136,8 @@ export class PatternEditor {
             this._svgPreview,
             this._svgPlayhead,
         );
-        this.container = HTML.div({ style: "height: 100%; overflow:hidden; position: relative; flex-grow: 1;" }, this._svg, this.modDragValueLabel);
+
+        this.container = HTML.div({ style: "height: 100%; overflow:hidden; position: relative; flex-grow: 1; will-change: transform;" }, this._svg, this.modDragValueLabel);
 
         for (let i: number = 0; i < Config.pitchesPerOctave; i++) {
             const rectangle: SVGRectElement = SVG.rect();
@@ -2404,16 +2405,16 @@ export class PatternEditor {
     private _updatePreview(): void {
         if (this._usingTouch) {
             if (!this._mouseDown || !this._cursor.valid || !this._mouseDragging || !this._dragVisible || this._shiftHeld || this._draggingStartOfSelection || this._draggingEndOfSelection || this._draggingSelectionContents) {
-                this._svgPreview.setAttribute("visibility", "hidden");
+                setAttributeIfChanged(this._svgPreview, "visibility", "hidden");
 
                 if (!this.editingModLabel) {
                     this.modDragValueLabel.style.setProperty("display", "none");
                     this.modDragValueLabel.style.setProperty("pointer-events", "none");
-                    this.modDragValueLabel.setAttribute("contenteditable", "false");
+                    setAttributeIfChanged(this.modDragValueLabel, "contenteditable", "false");
                 }
 
             } else {
-                this._svgPreview.setAttribute("visibility", "visible");
+                setAttributeIfChanged(this._svgPreview, "visibility", "visible");
 
                 const x: number = this._partWidth * this._dragTime;
                 const y: number = this._pitchToPixelHeight(this._dragPitch - this._octaveOffset);
@@ -2438,15 +2439,15 @@ export class PatternEditor {
                 pathString += "M " + prettyNumber(x) + " " + prettyNumber(y + radius * (this._dragSize / cap)) + " ";
                 pathString += "L " + prettyNumber(x - width) + " " + prettyNumber(y + radius * (this._dragSize / cap)) + " ";
 
-                this._svgPreview.setAttribute("d", pathString);
+                setAttributeIfChanged(this._svgPreview, "d", pathString);
             }
         } else {
             if (!this._mouseOver || this._mouseDown || !this._cursor.valid) {
-                this._svgPreview.setAttribute("visibility", "hidden");
+                setAttributeIfChanged(this._svgPreview, "visibility", "hidden");
                 if (!this.editingModLabel) {
                     this.modDragValueLabel.style.setProperty("display", "none");
                     this.modDragValueLabel.style.setProperty("pointer-events", "none");
-                    this.modDragValueLabel.setAttribute("contenteditable", "false");
+                    setAttributeIfChanged(this.modDragValueLabel, "contenteditable", "false");
                 }
             } else {
                 this._svgPreview.setAttribute("visibility", "visible");
@@ -2456,18 +2457,18 @@ export class PatternEditor {
                     const left: string = prettyNumber(center - 4);
                     const right: string = prettyNumber(center + 4);
                     const bottom: number = this._pitchToPixelHeight(-0.5);
-                    this._svgPreview.setAttribute("d", "M " + left + " 0 L " + left + " " + bottom + " L " + right + " " + bottom + " L " + right + " 0 z");
+                    setAttributeIfChanged(this._svgPreview, "d", "M " + left + " 0 L " + left + " " + bottom + " L " + right + " " + bottom + " L " + right + " 0 z");
                 } else if (this._cursorAtEndOfSelection()) {
                     const center: number = this._partWidth * this._doc.selection.patternSelectionEnd;
                     const left: string = prettyNumber(center - 4);
                     const right: string = prettyNumber(center + 4);
                     const bottom: number = this._pitchToPixelHeight(-0.5);
-                    this._svgPreview.setAttribute("d", "M " + left + " 0 L " + left + " " + bottom + " L " + right + " " + bottom + " L " + right + " 0 z");
+                    setAttributeIfChanged(this._svgPreview, "d", "M " + left + " 0 L " + left + " " + bottom + " L " + right + " " + bottom + " L " + right + " 0 z");
                 } else if (this._cursorIsInSelection()) {
                     const left: string = prettyNumber(this._partWidth * this._doc.selection.patternSelectionStart - 2);
                     const right: string = prettyNumber(this._partWidth * this._doc.selection.patternSelectionEnd + 2);
                     const bottom: number = this._pitchToPixelHeight(-0.5);
-                    this._svgPreview.setAttribute("d", "M " + left + " 0 L " + left + " " + bottom + " L " + right + " " + bottom + " L " + right + " 0 z");
+                    setAttributeIfChanged(this._svgPreview, "d", "M " + left + " 0 L " + left + " " + bottom + " L " + right + " " + bottom + " L " + right + " 0 z");
                 } else {
                     this._drawNote(this._svgPreview, this._cursor.pitch, this._cursor.start, this._cursor.pins, (this._pitchHeight - this._pitchBorder) / 2 + 1, true, this._octaveOffset);
                 }
@@ -2823,7 +2824,7 @@ export class PatternEditor {
         }
         pathString += "z";
 
-        svgElement.setAttribute("d", pathString);
+        setAttributeIfChanged(svgElement, "d", pathString);
     }
 
     private _pitchToPixelHeight(pitch: number): number {
