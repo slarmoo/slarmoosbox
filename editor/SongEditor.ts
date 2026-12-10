@@ -840,7 +840,7 @@ export class SongEditor {
         },
         () => {
             if (!this.doc.synth.isModActive(Config.modulators.dictionary["grain range"].index, this.doc.channel, this.doc.getCurrentInstrument())) return null;
-            const offset = this.doc.synth.isModActive(Config.modulators.dictionary["grain size"].index, this.doc.channel, this.doc.getCurrentInstrument()) ? 
+            const offset = this.doc.synth.isModActive(Config.modulators.dictionary["grain size"].index, this.doc.channel, this.doc.getCurrentInstrument()) ?
                 this.doc.synth.getModValue(Config.modulators.dictionary["grain size"].index, this.doc.channel, this.doc.getCurrentInstrument()) : this.doc.song.channels[this.doc.channel].instruments[this.doc.getCurrentInstrument()].grainSize;
             const v = this.doc.synth.getModValue(Config.modulators.dictionary["grain range"].index, this.doc.channel, this.doc.getCurrentInstrument());
             if (v == -1) return null;
@@ -869,7 +869,7 @@ export class SongEditor {
             ] : [
                 this._grainRangeNumWrapper,
                 this._grainSizeDoubleSlider.container
-            ])] 
+            ])]
     }
     private readonly _grainSizeSliderRow: HTMLDivElement = div({ class: "selectRow", style: "width:100%; display: flex; flex-direction: row; " }, ...this._generateGrainSizeSliderRow());
     private readonly _grainFreqSlider: Slider = new Slider(input({ style: "margin: 0;", type: "range", min: "0", max: Config.grainFreqMax, value: 8, step: "1" }), this.doc, (oldValue: number, newValue: number) => new ChangeGrainFreq(this.doc, oldValue, newValue), false);
@@ -1035,7 +1035,7 @@ export class SongEditor {
         div({ style: "color: " + ColorConfig.secondaryText + "; margin-top: -3px;" }, this._unisonSignInputBox),
     ));
     private readonly _unisonDropdownGroup: HTMLElement = div({ class: "editor-controls", style: "display: none; gap: 3px; margin-bottom: 0.5em;" }, this._unisonVoicesRow, this._unisonSpreadRow, this._unisonOffsetRow, this._unisonExpressionRow, this._unisonSignRow);
-   
+
     private readonly _chordSelect: HTMLSelectElement = buildOptions(select({ style: "flex-shrink: 100"}), Config.chords.map(chord => chord.name));
     private readonly _chordDropdown: HTMLButtonElement = button({ style: "margin-left:0em; height:1.5em; width: 10px; padding: 0px; font-size: 8px;", onclick: () => this._toggleDropdownMenu(DropdownID.Chord) }, "▼");
     private readonly _monophonicNoteInputBox: HTMLInputElement = input({ style: "width: 2.35em; height: 1.5em; font-size: 80%; margin: 0.5em; vertical-align: middle;", id: "unisonSignInputBox", type: "number", step: "1", min: 1, max: Config.maxChordSize, value: 1.0 });
@@ -1157,7 +1157,7 @@ export class SongEditor {
     private readonly _feedbackRow2: HTMLDivElement = div({ class: "selectRow" }, span({ class: "tip", onclick: () => this._openPrompt("feedbackVolume") }, "Fdback Vol:"), this._feedbackAmplitudeSlider.container);
     /*
      * @jummbus - my very real, valid reason for cutting this button: I don't like it.
-     * 
+     *
     private readonly _customizeInstrumentButton: HTMLButtonElement = button({type: "button", style: "margin: 2px 0"},
 
         "Customize Instrument",
@@ -1250,7 +1250,7 @@ export class SongEditor {
     );
     private readonly _instrumentTypeSelectRow: HTMLDivElement = div({ class: "selectRow", id: "typeSelectRow" },
         span({ class: "tip", onclick: () => this._openPrompt("instrumentType") }, "Type:"),
-        div( 
+        div(
             div({ class: "pitchSelect" }, this._pitchedPresetSelect),
             div({ class: "drumSelect" }, this._drumPresetSelect)
         ),
@@ -1973,7 +1973,7 @@ export class SongEditor {
                         this._showModSliders[setting][index] = false;
                         this._newShowModSliders[setting][index] = false;
                         let slider: Slider | null = this.getSliderForModSetting(setting, index);
-                        
+
                         if (slider != null) {
                             slider.container.classList.remove("modSlider");
                         }
@@ -2378,13 +2378,13 @@ export class SongEditor {
         if (this.prompt instanceof PreferencesPrompt) {
             this._piano.forceRender();
             if (this.doc.prefs.frostedGlassBackground == true) {
-                this._promptContainerBG.style.backgroundColor = "rgba(0,0,0, 0)"; 
-                this._promptContainerBG.style.backdropFilter = "brightness(0.9) blur(14px)"; 
+                this._promptContainerBG.style.backgroundColor = "rgba(0,0,0, 0)";
+                this._promptContainerBG.style.backdropFilter = "brightness(0.9) blur(14px)";
                 this._promptContainerBG.style.opacity = "1";
             } else {
-                this._promptContainerBG.style.backgroundColor = "var(--editor-background)"; 
-                this._promptContainerBG.style.backdropFilter = ""; 
-                this._promptContainerBG.style.opacity = "0.5"; 
+                this._promptContainerBG.style.backgroundColor = "var(--editor-background)";
+                this._promptContainerBG.style.backdropFilter = "";
+                this._promptContainerBG.style.opacity = "0.5";
             }
         }
         this._octaveScrollBar.container.style.display = prefs.showScrollBar ? "" : "none";
@@ -3730,7 +3730,7 @@ export class SongEditor {
 
         // If an interface element was selected, but becomes invisible (e.g. an instrument
         // select menu) just select the editor container so keyboard commands still work.
-        if (wasActive && activeElement != null && activeElement.clientWidth == 0) {
+        if (wasActive && activeElement != null && activeElement != this.mainLayer && activeElement.clientWidth == 0) {
             this.refocusStage();
         }
 
@@ -3769,7 +3769,7 @@ export class SongEditor {
 
         this.doc.performance._mediaSessionIntegration.updateMediaSessionTitle(this.doc.song.title);
         }
-    
+
         public handleModRecording(): void {
             window.clearTimeout(this._modRecTimeout);
             const lastChange: Change | null = this.doc.checkLastChange();
@@ -3778,7 +3778,7 @@ export class SongEditor {
                 if (this.doc.continuingModRecordingChange != null) {
                     this._modRecTimeout = window.setTimeout(() => { this.handleModRecording(); }, 10);
                     this.doc.recordingModulators = true;
-    
+
                     if (changedPatterns)
                         this._trackEditor.render();
                 }
@@ -4334,7 +4334,7 @@ export class SongEditor {
                 if (needControlForShortcuts == (event.ctrlKey || event.metaKey)) {
                     //shift d replaces old d functionality, while d will duplicate replacing an unused pattern
                     //This is for consistency with n (n uses ctrl instead of shift, but this will have to do for now)
-                    this.doc.selection.duplicatePatterns(event.shiftKey ? false : true); 
+                    this.doc.selection.duplicatePatterns(event.shiftKey ? false : true);
                     event.preventDefault();
                 }
                 break;
@@ -4367,8 +4367,8 @@ export class SongEditor {
                 break;
             case 70: // f
                 if (canPlayNotes) break;
-                if (event.shiftKey) { // if shift+f, move to start of loop bar instead 
-                    
+                if (event.shiftKey) { // if shift+f, move to start of loop bar instead
+
                     this.doc.synth.loopBarStart = -1;
                     this.doc.synth.loopBarEnd = -1;
                     this._loopEditor.setLoopAt(this.doc.synth.loopBarStart, this.doc.synth.loopBarEnd);
@@ -4406,7 +4406,7 @@ export class SongEditor {
                         this.doc.selection.setChannelBar(this.doc.channel, Math.floor(this.doc.synth.playhead));
                     }
                     event.preventDefault();
-                } 
+                }
                 break;
             case 72: // h
                 if (canPlayNotes) break;
@@ -4595,7 +4595,7 @@ export class SongEditor {
                     event.preventDefault();
                 } else if (this.doc.prefs.enableChannelMuting) {
                     // JummBox deviation: I like shift+s as just another mute toggle personally.
-                    // Easier to reach than M and the shift+s invert functionality I am overwriting could be 
+                    // Easier to reach than M and the shift+s invert functionality I am overwriting could be
                     // obtained with M anyway. Useability-wise you very often want to 'add' channels on to a solo as you work.
                     if (event.shiftKey) {
                         this.doc.selection.muteChannels(false);
@@ -5430,7 +5430,7 @@ export class SongEditor {
                     */
                 }
                 const shortener = shorteners[(localShortenerStrategy as keyof typeof shorteners) || "wackybox"];
-                
+
                 const uri: string = shortener.encode(new URL("#" + this.doc.song.toBase64String(), OFFLINE ? "https://box.slarmoo.com/website/" : location.href).href);
                 const uriLength: number = uri.length;
 
@@ -5593,7 +5593,7 @@ export class SongEditor {
         if (+this._instrumentVolumeSlider.input.value != -Config.volumeRange/2) {
             this.doc.record(new ChangeVolume(this.doc, +this._instrumentVolumeSlider.input.value, Math.min(Math.max(-Config.volumeRange / 2 + Math.round(Math.sqrt(Config.chipWaves[index].expression) * Config.volumeRange / 2 + parseInt(this._instrumentVolumeSlider.input.value)), -Config.volumeRange / 2) >> 1, Config.volumeRange / 2)));
         }
-            
+
         this._customWavePresetDrop.selectedIndex = 0;
         this.doc.notifier.changed();
         this.doc.prefs.save();
