@@ -159,7 +159,7 @@ export class TrackEditor {
         const playhead = (this._barWidth * this._doc.synth.playhead - 2);
         if (this._renderedPlayhead != playhead) {
             this._renderedPlayhead = playhead;
-            this._playhead.setAttribute("x", "" + playhead);
+            this._playhead.setAttribute("transform", "translate(" + playhead + " 0)");
         }
         window.requestAnimationFrame(this._animatePlayhead);
     }

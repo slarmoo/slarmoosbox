@@ -672,7 +672,7 @@ export class PatternEditor {
         } else {
             this._playheadX += (modPlayhead - this._playheadX) * 0.2;
         }
-        this._svgPlayhead.setAttribute("x", "" + prettyNumber(this._playheadX * this._editorWidth - 2));
+        this._svgPlayhead.setAttribute("transform", "translate(" + prettyNumber(this._playheadX * this._editorWidth - 2) + " 0)");
 
 
         if (this._doc.synth.playing && (this._doc.synth.recording || this._doc.prefs.autoFollow) && this._followPlayheadBar != playheadBar) {
@@ -729,7 +729,7 @@ export class PatternEditor {
     }
 
 
-    // For a given change type, check the modulator channels for a matching mod to the changed parameter. If it exists, add a pin onto the latest note, or make a new note if enough time elapsed since the last pin. 
+    // For a given change type, check the modulator channels for a matching mod to the changed parameter. If it exists, add a pin onto the latest note, or make a new note if enough time elapsed since the last pin.
     public setModSettingsForChange(change: any, songEditor: SongEditor): boolean {
         const thisRef: PatternEditor = this;
         const timeQuantum = Math.max(4, (Config.partsPerBeat / Config.rhythms[this._doc.song.rhythm].stepsPerBeat));
@@ -772,7 +772,7 @@ export class PatternEditor {
                     }
                     // Song wide application
                     else if (instrument.modulators[mod] == applyToMod && Config.modulators[instrument.modulators[mod]].forSong && (instrument.modChannels[mod] == -1)) {
-                        // check song eq? 
+                        // check song eq?
                         if (modFilterIndex != undefined && (applyToMod == Config.modulators.dictionary["song eq"].index)) {
                             if (instrument.modFilterTypes[mod] == modFilterIndex)
                                 return [instrumentIndex, mod];
