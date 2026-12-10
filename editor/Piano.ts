@@ -181,7 +181,8 @@ export class Piano {
     }
 
     private _whenMouseMoved = (event: MouseEvent): void => {
-        if (this._mouseDown || this._mouseOver) this._doc.synth.maintainLiveInput();
+        if (!this._mouseDown && !this._mouseOver) return;
+        this._doc.synth.maintainLiveInput();
         const boundingRect: ClientRect = this.container.getBoundingClientRect();
         //this._mouseX = (event.clientX || event.pageX) - boundingRect.left;
         this._mouseY = ((event.clientY || event.pageY) - boundingRect.top) * this._editorHeight / (boundingRect.bottom - boundingRect.top);
@@ -561,7 +562,7 @@ export class Piano {
     public static getPitchName(pitchNameIndex: number, scaleIndex: number, baseVisibleOctave: number): string {
         let text: string;
 
-        // May wanna adjust this a little bit so a key and both it's sharp/flat won't all 
+        // May wanna adjust this a little bit so a key and both it's sharp/flat won't all
         // appear on the piano at once, which often happens when the song key is a sharp.
         // E.g: Piano Labels: D♯ E F G♭ G "A♭ A A♯" B C "D♭ D D♯", Song Key: D♯
         // "" = incorrect

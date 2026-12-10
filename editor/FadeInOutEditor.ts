@@ -84,6 +84,7 @@ export class FadeInOutEditor {
     }
 
     private _whenMouseMoved = (event: MouseEvent): void => {
+        if (!this._mouseDown) return;
         if (this.container.offsetParent == null) return;
         const boundingRect: ClientRect = this._svg.getBoundingClientRect();
         this._mouseX = ((event.clientX || event.pageX) - boundingRect.left);

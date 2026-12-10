@@ -154,6 +154,7 @@ export class SpectrumEditor {
     }
 
     private _whenMouseMoved = (event: MouseEvent): void => {
+        if (!this._mouseDown) return;
         if (this.container.offsetParent == null) return;
         const boundingRect: ClientRect = this._svg.getBoundingClientRect();
         this._mouseX = ((event.clientX || event.pageX) - boundingRect.left) * this._editorWidth / (boundingRect.right - boundingRect.left);
@@ -370,7 +371,7 @@ export class SpectrumEditorPrompt implements Prompt {
         this.spectrumEditor.container.addEventListener("mousedown", this.spectrumEditor.render);
         this.updatePlayButton();
         // this.spectrumEditor.reassignDoc(_doc);
-        
+
         if (this._isDrumset) {
             for (let i: number = Config.drumCount - 1; i >= 0; i--) {
                 this.spectrumEditors[i] = new SpectrumEditor(this._doc, Config.drumCount - 1 - i, true);

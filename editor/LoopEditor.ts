@@ -142,6 +142,7 @@ export class LoopEditor {
     }
 
     private _whenMouseMoved = (event: MouseEvent): void => {
+        if (!this._mouseOver && !this._mouseDown) return;
         const boundingRect: ClientRect = this._svg.getBoundingClientRect();
         this._mouseX = (event.clientX || event.pageX) - boundingRect.left;
         //this._mouseY = (event.clientY || event.pageY) - boundingRect.top;
