@@ -1632,6 +1632,10 @@ var beepbox = (function (exports) {
     function prettyNumber(value) {
         return value.toFixed(2).replace(/\.?0*$/, "");
     }
+    function setAttributeIfChanged(element, name, value) {
+        if (element.getAttribute(name) !== value)
+            element.setAttribute(name, value);
+    }
     class EditorConfig {
         static valueToPreset(presetValue) {
             var _a;
@@ -5704,6 +5708,7 @@ var beepbox = (function (exports) {
         "ultrabox dark": `
 :root {
 /*--mod-title: #CCCCCC;*/
+--mod-title: #FF8EC5;
 --loop-accent: #CCCCCC;
 --playhead: #CCCCCC;
 /*--primary-text: #CCCCCC;
@@ -9869,6 +9874,10 @@ html {
   animation: dash-animation 20s infinite linear;
 }
 
+.beepboxEditor .dash-move[visibility="hidden"] {
+  animation: none;
+}
+
 .beepboxEditor .trackContainer {
 	flex-grow: 1;
 }
@@ -9904,7 +9913,7 @@ html {
 	-webkit-transition:opacity 0.17s linear;
     -moz-transition:opacity 0.17s linear;
     -o-transition:opacity 0.17s linear;
-    -ms-transition:opacity 0.17s linear; 
+    -ms-transition:opacity 0.17s linear;
     transition:opacity 0.17s linear;
 }
 
@@ -10156,7 +10165,7 @@ li.select2-results__option[role=group] > strong:hover {
 	font-weight: bold;
 	border-radius: 4px;
 	opacity: 0;
-	transform: translateX(-100%); 
+	transform: translateX(-100%);
 	transition: all 0.5s ease;
 	pointer-events: none;
 	z-index: 1000;
@@ -10253,7 +10262,7 @@ li.select2-results__option[role=group] > strong:hover {
 		align-items: center;
 		flex-grow: 1;
 	}
-	
+
 	.beepboxEditor .soundIcon {
 	  background: ${ColorConfig.editorBackground};
 	  display: inline-block;
@@ -10302,7 +10311,7 @@ li.select2-results__option[role=group] > strong:hover {
                 const playhead = Math.min(512, Math.max(0, (this._notchSpace * this._doc.synth.playhead - 2)));
                 if (this._renderedPlayhead != playhead) {
                     this._renderedPlayhead = playhead;
-                    this._playhead.setAttribute("x", "" + playhead);
+                    this._playhead.setAttribute("transform", "translate(" + playhead + " 0)");
                 }
             };
             this._whenMouseOver = (event) => {
@@ -10340,6 +10349,8 @@ li.select2-results__option[role=group] > strong:hover {
                 }
             };
             this._whenMouseMoved = (event) => {
+                if (!this._mouseOver && !this._mouseDown)
+                    return;
                 const boundingRect = this._svg.getBoundingClientRect();
                 this._mouseX = (event.clientX || event.pageX) - boundingRect.left;
                 this._whenCursorMoved();
@@ -31699,8 +31710,9 @@ li.select2-results__option[role=group] > strong:hover {
                 this._updatePreview();
             };
             this._whenMouseMoved = (event) => {
-                if (this._mouseDown || this._mouseOver)
-                    this._doc.synth.maintainLiveInput();
+                if (!this._mouseDown && !this._mouseOver)
+                    return;
+                this._doc.synth.maintainLiveInput();
                 const boundingRect = this.container.getBoundingClientRect();
                 this._mouseY = ((event.clientY || event.pageY) - boundingRect.top) * this._editorHeight / (boundingRect.bottom - boundingRect.top);
                 if (isNaN(this._mouseY))
@@ -32149,6 +32161,9 @@ li.select2-results__option[role=group] > strong:hover {
     class MediaSessionIntegration {
         constructor() {
             this.audioTag = document.createElement("audio");
+            this._isMediaSessionAvailable = ("mediaSession" in navigator) && typeof MediaMetadata !== "undefined";
+            if (!this._isMediaSessionAvailable)
+                return;
             this.audioTag.src = "silence.mp3";
             this.audioTag.loop = true;
             document.body.appendChild(this.audioTag);
@@ -32187,16 +32202,22 @@ li.select2-results__option[role=group] > strong:hover {
             });
         }
         playMediaSession() {
-            this.audioTag.play();
-            navigator.mediaSession.playbackState = "playing";
+            if (this._isMediaSessionAvailable) {
+                this.audioTag.play();
+                navigator.mediaSession.playbackState = "playing";
+            }
         }
         pauseMediaSession() {
-            this.audioTag.pause();
-            navigator.mediaSession.playbackState = "paused";
+            if (this._isMediaSessionAvailable) {
+                this.audioTag.pause();
+                navigator.mediaSession.playbackState = "paused";
+            }
         }
         updateMediaSessionTitle(newTitle) {
-            if (navigator.mediaSession.metadata != null && newTitle != undefined)
-                navigator.mediaSession.metadata.title = newTitle;
+            if (this._isMediaSessionAvailable) {
+                if (navigator.mediaSession.metadata != null && newTitle != undefined)
+                    navigator.mediaSession.metadata.title = newTitle;
+            }
         }
     }
 
@@ -68977,6 +68998,8 @@ You should be redirected to the song at:<br /><br />
                 this._whenCursorPressed();
             };
             this._whenMouseMoved = (event) => {
+                if (!this._mouseOver && !this._mouseDown)
+                    return;
                 if (this.container.offsetParent == null)
                     return;
                 const boundingRect = this._svg.getBoundingClientRect();
@@ -71090,6 +71113,8 @@ You should be redirected to the song at:<br /><br />
                 this._whenCursorMoved();
             };
             this._whenMouseMoved = (event) => {
+                if (!this._mouseDown)
+                    return;
                 if (this.container.offsetParent == null)
                     return;
                 const boundingRect = this._svg.getBoundingClientRect();
@@ -72502,7 +72527,7 @@ You should be redirected to the song at:<br /><br />
                 }
                 else {
                     this._label.setAttribute("font-size", "20");
-                    this._label.style.setProperty("transform", "translate(0px, 0px)");
+                    this._label.style.removeProperty("transform");
                 }
                 this._renderedIndex = index;
                 this._text.data = String(index);
@@ -73424,6 +73449,8 @@ You should be redirected to the song at:<br /><br />
                 this._whenCursorPressed();
             };
             this._whenMouseMoved = (event) => {
+                if (!this._mouseDown)
+                    return;
                 if (this.container.offsetParent == null)
                     return;
                 const boundingRect = this._svg.getBoundingClientRect();
@@ -74004,6 +74031,8 @@ You should be redirected to the song at:<br /><br />
                 this._startedScrolling = false;
             };
             this._whenMouseMoved = (event) => {
+                if (!this._mouseOver && !this._mouseDown)
+                    return;
                 const boundingRect = this._svg.getBoundingClientRect();
                 this._mouseX = (event.clientX || event.pageX) - boundingRect.left;
                 this._whenCursorMoved();
@@ -74687,6 +74716,8 @@ You should be redirected to the song at:<br /><br />
                 }
             };
             this._whenMouseMoved = (event) => {
+                if (!this._mouseOver && !this._mouseDown)
+                    return;
                 const boundingRect = this._svg.getBoundingClientRect();
                 this._mouseY = ((event.clientY || event.pageY) - boundingRect.top) * this._editorHeight / (boundingRect.bottom - boundingRect.top);
                 if (isNaN(this._mouseY))
@@ -75342,7 +75373,7 @@ You should be redirected to the song at:<br /><br />
                 else {
                     this._playheadX += (modPlayhead - this._playheadX) * 0.2;
                 }
-                this._svgPlayhead.setAttribute("x", "" + prettyNumber(this._playheadX * this._editorWidth - 2));
+                this._svgPlayhead.setAttribute("transform", "translate(" + prettyNumber(this._playheadX * this._editorWidth - 2) + " 0)");
                 if (this._doc.synth.playing && (this._doc.synth.recording || this._doc.prefs.autoFollow) && this._followPlayheadBar != playheadBar) {
                     new ChangeChannelBar(this._doc, this._doc.channel, playheadBar);
                     this._doc.notifier.notifyWatchers();
@@ -75487,7 +75518,7 @@ You should be redirected to the song at:<br /><br />
             this._svgPreview = SVG.path({ fill: "none", stroke: ColorConfig.hoverPreview, "stroke-width": "2", "pointer-events": "none" });
             this.modDragValueLabel = HTML.div({ width: "90", "text-anchor": "start", contenteditable: "true", style: "display: flex, justify-content: center; align-items:center; position:absolute; pointer-events: none;", "dominant-baseline": "central", });
             this._svg = SVG.svg({ id: 'firstImage', style: `background-image: url(${getLocalStorageItem("customTheme", "")}); background-repeat: no-repeat; background-size: 100% 100%; background-color: ${ColorConfig.editorBackground}; touch-action: none; position: absolute;`, width: "100%", height: "100%" }, SVG.defs(this._svgNoteBackground, this._svgDrumBackground, this._svgModBackground), this._svgBackground, this._selectionRect, this._svgNoteContainer, this._svgPreview, this._svgPlayhead);
-            this.container = HTML.div({ style: "height: 100%; overflow:hidden; position: relative; flex-grow: 1;" }, this._svg, this.modDragValueLabel);
+            this.container = HTML.div({ style: "height: 100%; overflow:hidden; position: relative; flex-grow: 1; will-change: transform;" }, this._svg, this.modDragValueLabel);
             for (let i = 0; i < Config.pitchesPerOctave; i++) {
                 const rectangle = SVG.rect();
                 rectangle.setAttribute("x", "1");
@@ -77267,15 +77298,15 @@ You should be redirected to the song at:<br /><br />
         _updatePreview() {
             if (this._usingTouch) {
                 if (!this._mouseDown || !this._cursor.valid || !this._mouseDragging || !this._dragVisible || this._shiftHeld || this._draggingStartOfSelection || this._draggingEndOfSelection || this._draggingSelectionContents) {
-                    this._svgPreview.setAttribute("visibility", "hidden");
+                    setAttributeIfChanged(this._svgPreview, "visibility", "hidden");
                     if (!this.editingModLabel) {
                         this.modDragValueLabel.style.setProperty("display", "none");
                         this.modDragValueLabel.style.setProperty("pointer-events", "none");
-                        this.modDragValueLabel.setAttribute("contenteditable", "false");
+                        setAttributeIfChanged(this.modDragValueLabel, "contenteditable", "false");
                     }
                 }
                 else {
-                    this._svgPreview.setAttribute("visibility", "visible");
+                    setAttributeIfChanged(this._svgPreview, "visibility", "visible");
                     const x = this._partWidth * this._dragTime;
                     const y = this._pitchToPixelHeight(this._dragPitch - this._octaveOffset);
                     const radius = (this._pitchHeight - this._pitchBorder) / 2;
@@ -77295,16 +77326,16 @@ You should be redirected to the song at:<br /><br />
                     pathString += "L " + prettyNumber(x - width) + " " + prettyNumber(y - radius * (this._dragSize / cap)) + " ";
                     pathString += "M " + prettyNumber(x) + " " + prettyNumber(y + radius * (this._dragSize / cap)) + " ";
                     pathString += "L " + prettyNumber(x - width) + " " + prettyNumber(y + radius * (this._dragSize / cap)) + " ";
-                    this._svgPreview.setAttribute("d", pathString);
+                    setAttributeIfChanged(this._svgPreview, "d", pathString);
                 }
             }
             else {
                 if (!this._mouseOver || this._mouseDown || !this._cursor.valid) {
-                    this._svgPreview.setAttribute("visibility", "hidden");
+                    setAttributeIfChanged(this._svgPreview, "visibility", "hidden");
                     if (!this.editingModLabel) {
                         this.modDragValueLabel.style.setProperty("display", "none");
                         this.modDragValueLabel.style.setProperty("pointer-events", "none");
-                        this.modDragValueLabel.setAttribute("contenteditable", "false");
+                        setAttributeIfChanged(this.modDragValueLabel, "contenteditable", "false");
                     }
                 }
                 else {
@@ -77314,20 +77345,20 @@ You should be redirected to the song at:<br /><br />
                         const left = prettyNumber(center - 4);
                         const right = prettyNumber(center + 4);
                         const bottom = this._pitchToPixelHeight(-0.5);
-                        this._svgPreview.setAttribute("d", "M " + left + " 0 L " + left + " " + bottom + " L " + right + " " + bottom + " L " + right + " 0 z");
+                        setAttributeIfChanged(this._svgPreview, "d", "M " + left + " 0 L " + left + " " + bottom + " L " + right + " " + bottom + " L " + right + " 0 z");
                     }
                     else if (this._cursorAtEndOfSelection()) {
                         const center = this._partWidth * this._doc.selection.patternSelectionEnd;
                         const left = prettyNumber(center - 4);
                         const right = prettyNumber(center + 4);
                         const bottom = this._pitchToPixelHeight(-0.5);
-                        this._svgPreview.setAttribute("d", "M " + left + " 0 L " + left + " " + bottom + " L " + right + " " + bottom + " L " + right + " 0 z");
+                        setAttributeIfChanged(this._svgPreview, "d", "M " + left + " 0 L " + left + " " + bottom + " L " + right + " " + bottom + " L " + right + " 0 z");
                     }
                     else if (this._cursorIsInSelection()) {
                         const left = prettyNumber(this._partWidth * this._doc.selection.patternSelectionStart - 2);
                         const right = prettyNumber(this._partWidth * this._doc.selection.patternSelectionEnd + 2);
                         const bottom = this._pitchToPixelHeight(-0.5);
-                        this._svgPreview.setAttribute("d", "M " + left + " 0 L " + left + " " + bottom + " L " + right + " " + bottom + " L " + right + " 0 z");
+                        setAttributeIfChanged(this._svgPreview, "d", "M " + left + " 0 L " + left + " " + bottom + " L " + right + " " + bottom + " L " + right + " 0 z");
                     }
                     else {
                         this._drawNote(this._svgPreview, this._cursor.pitch, this._cursor.start, this._cursor.pins, (this._pitchHeight - this._pitchBorder) / 2 + 1, true, this._octaveOffset);
@@ -77644,7 +77675,7 @@ You should be redirected to the song at:<br /><br />
                 pathString += "L " + prettyNumber(nextSide) + " " + prettyNumber(nextHeight + radius * nextSize) + " ";
             }
             pathString += "z";
-            svgElement.setAttribute("d", pathString);
+            setAttributeIfChanged(svgElement, "d", pathString);
         }
         _pitchToPixelHeight(pitch) {
             return this._pitchHeight * (this._pitchCount - (pitch) - 0.5);
@@ -78113,6 +78144,8 @@ You should be redirected to the song at:<br /><br />
                 this._whenCursorMoved();
             };
             this._whenMouseMoved = (event) => {
+                if (!this._mouseDown)
+                    return;
                 if (this.container.offsetParent == null)
                     return;
                 const boundingRect = this._svg.getBoundingClientRect();
@@ -79032,7 +79065,7 @@ You should be redirected to the song at:<br /><br />
                 const playhead = (this._barWidth * this._doc.synth.playhead - 2);
                 if (this._renderedPlayhead != playhead) {
                     this._renderedPlayhead = playhead;
-                    this._playhead.setAttribute("x", "" + playhead);
+                    this._playhead.setAttribute("transform", "translate(" + playhead + " 0)");
                 }
                 window.requestAnimationFrame(this._animatePlayhead);
             };
@@ -79066,6 +79099,7 @@ You should be redirected to the song at:<br /><br />
                 if (!this._mouseOver)
                     return;
                 this._mouseOver = false;
+                this._updatePreview();
             };
             this._whenMousePressed = (event) => {
                 event.preventDefault();
@@ -79090,6 +79124,8 @@ You should be redirected to the song at:<br /><br />
                 }
             };
             this._whenMouseMoved = (event) => {
+                if (!this._mouseOver && !this._mousePressed)
+                    return;
                 this._updateMousePos(event);
                 if (this._mousePressed) {
                     if (this._mouseStartBar != this._mouseBar || this._mouseStartChannel != this._mouseChannel) {
@@ -79149,6 +79185,8 @@ You should be redirected to the song at:<br /><br />
             return false;
         }
         _dragBoxSelection() {
+            if (this._doc.selection.boxSelectionX1 == this._mouseBar && this._doc.selection.boxSelectionY1 == this._mouseChannel)
+                return;
             this._doc.selection.setTrackSelection(this._doc.selection.boxSelectionX0, this._mouseBar, this._doc.selection.boxSelectionY0, this._mouseChannel);
             this._doc.selection.selectionUpdated();
         }
@@ -79192,16 +79230,16 @@ You should be redirected to the song at:<br /><br />
                 }
             }
             if (this._mouseOver && !this._mousePressed && !selected && overTrackEditor) {
-                this._boxHighlight.setAttribute("x", "" + (1 + this._barWidth * bar));
-                this._boxHighlight.setAttribute("y", "" + (1 + Config.barEditorHeight + ChannelRow.patternHeight * channel));
-                this._boxHighlight.setAttribute("height", "" + (ChannelRow.patternHeight - 2));
-                this._boxHighlight.setAttribute("width", "" + (this._barWidth - 2));
+                setAttributeIfChanged(this._boxHighlight, "x", "" + (1 + this._barWidth * bar));
+                setAttributeIfChanged(this._boxHighlight, "y", "" + (1 + Config.barEditorHeight + ChannelRow.patternHeight * channel));
+                setAttributeIfChanged(this._boxHighlight, "height", "" + (ChannelRow.patternHeight - 2));
+                setAttributeIfChanged(this._boxHighlight, "width", "" + (this._barWidth - 2));
                 this._boxHighlight.style.visibility = "visible";
             }
             else if ((this._mouseOver || ((this._mouseX >= bar * this._barWidth) && (this._mouseX < bar * this._barWidth + this._barWidth) && (this._mouseY > 0))) && (!overTrackEditor)) {
-                this._boxHighlight.setAttribute("x", "" + (1 + this._barWidth * bar));
-                this._boxHighlight.setAttribute("y", "1");
-                this._boxHighlight.setAttribute("height", "" + (Config.barEditorHeight - 3));
+                setAttributeIfChanged(this._boxHighlight, "x", "" + (1 + this._barWidth * bar));
+                setAttributeIfChanged(this._boxHighlight, "y", "1");
+                setAttributeIfChanged(this._boxHighlight, "height", "" + (Config.barEditorHeight - 3));
                 this._boxHighlight.style.visibility = "visible";
             }
             else {
@@ -79214,10 +79252,10 @@ You should be redirected to the song at:<br /><br />
                 const base = ChannelRow.patternHeight * 0.1;
                 const tip = ChannelRow.patternHeight * 0.4;
                 const width = ChannelRow.patternHeight * 0.175;
-                this._upHighlight.setAttribute("fill", up && !this._touchMode ? ColorConfig.hoverPreview : ColorConfig.invertedText);
-                this._downHighlight.setAttribute("fill", !up && !this._touchMode ? ColorConfig.hoverPreview : ColorConfig.invertedText);
-                this._upHighlight.setAttribute("d", `M ${center} ${middle - tip} L ${center + width} ${middle - base} L ${center - width} ${middle - base} z`);
-                this._downHighlight.setAttribute("d", `M ${center} ${middle + tip} L ${center + width} ${middle + base} L ${center - width} ${middle + base} z`);
+                setAttributeIfChanged(this._upHighlight, "fill", up && !this._touchMode ? ColorConfig.hoverPreview : ColorConfig.invertedText);
+                setAttributeIfChanged(this._downHighlight, "fill", !up && !this._touchMode ? ColorConfig.hoverPreview : ColorConfig.invertedText);
+                setAttributeIfChanged(this._upHighlight, "d", `M ${center} ${middle - tip} L ${center + width} ${middle - base} L ${center - width} ${middle - base} z`);
+                setAttributeIfChanged(this._downHighlight, "d", `M ${center} ${middle + tip} L ${center + width} ${middle + base} L ${center - width} ${middle + base} z`);
                 this._upHighlight.style.visibility = "visible";
                 this._downHighlight.style.visibility = "visible";
             }
@@ -80982,6 +81020,7 @@ You should be redirected to the song at:<br /><br />
             this._confirm = () => {
                 this._doc.prefs.showFifth = this._showFifth.checked;
                 this._doc.prefs.frostedGlassBackground = this._frostedGlassBackground.checked;
+                this._doc.prefs.notesFlashWhenPlayed = this._notesFlashWhenPlayed.checked;
                 this._doc.prefs.showChannels = this._showChannels.checked;
                 this._doc.prefs.showInstrumentScrollbars = this._showInstrumentScrollbars.checked;
                 this._doc.prefs.instrumentCopyPaste = this._instrumentCopyPaste.checked;
@@ -82216,6 +82255,8 @@ You should be redirected to the song at:<br /><br />
             this._patternArea = div({ class: "pattern-area" }, this._piano.container, this._patternEditorRow, this._octaveScrollBar.container, this._zoomInButton, this._zoomOutButton);
             this._trackContainer = div({ class: "trackContainer" }, this._trackEditor.container, this._loopEditor.container);
             this._trackVisibleArea = div({ style: "position: absolute; width: 100%; height: 100%; pointer-events: none;" });
+            this._renderedTrackScrollLeft = -1;
+            this._renderedTrackScrollTop = -1;
             this._trackAndMuteContainer = div({ class: "trackAndMuteContainer" }, this._muteEditor.container, this._trackContainer, this._trackVisibleArea);
             this._barScrollBar = new BarScrollBar(this.doc);
             this._trackArea = div({ class: "track-area" }, this._trackAndMuteContainer, this._barScrollBar.container);
@@ -82301,8 +82342,16 @@ You should be redirected to the song at:<br /><br />
                 this._barScrollBar.render();
                 this._trackEditor.render();
                 this._muteEditor.render();
-                this._trackAndMuteContainer.scrollLeft = this.doc.barScrollPos * this.doc.getBarWidth();
-                this._trackAndMuteContainer.scrollTop = this.doc.channelScrollPos * ChannelRow.patternHeight;
+                const trackScrollLeft = this.doc.barScrollPos * this.doc.getBarWidth();
+                const trackScrollTop = this.doc.channelScrollPos * ChannelRow.patternHeight;
+                if (this._renderedTrackScrollLeft != trackScrollLeft) {
+                    this._renderedTrackScrollLeft = trackScrollLeft;
+                    this._trackAndMuteContainer.scrollLeft = trackScrollLeft;
+                }
+                if (this._renderedTrackScrollTop != trackScrollTop) {
+                    this._renderedTrackScrollTop = trackScrollTop;
+                    this._trackAndMuteContainer.scrollTop = trackScrollTop;
+                }
                 if (document.activeElement != this._patternEditor.modDragValueLabel && this._patternEditor.editingModLabel) {
                     this._patternEditor.stopEditingModLabel(false);
                 }
@@ -83521,7 +83570,7 @@ You should be redirected to the song at:<br /><br />
                 this._aliasingBox.checked = instrument.aliases ? true : false;
                 this._addEnvelopeButton.disabled = (instrument.envelopeCount >= Config.maxEnvelopeCount);
                 this._volumeSlider.updateValue(prefs.volume);
-                if (wasActive && activeElement != null && activeElement.clientWidth == 0) {
+                if (wasActive && activeElement != null && activeElement != this.mainLayer && activeElement.clientWidth == 0) {
                     this.refocusStage();
                 }
                 this._setPrompt(this.doc.prompt && this.doc.prompt.prompt, (_a = this.doc.prompt) === null || _a === void 0 ? void 0 : _a.extraSettings);
@@ -83615,8 +83664,10 @@ You should be redirected to the song at:<br /><br />
                 window.requestAnimationFrame(this.updatePlayButton);
             };
             this._onTrackAreaScroll = (event) => {
-                this.doc.barScrollPos = (this._trackAndMuteContainer.scrollLeft / this.doc.getBarWidth());
-                this.doc.channelScrollPos = (this._trackAndMuteContainer.scrollTop / ChannelRow.patternHeight);
+                this._renderedTrackScrollLeft = this._trackAndMuteContainer.scrollLeft;
+                this._renderedTrackScrollTop = this._trackAndMuteContainer.scrollTop;
+                this.doc.barScrollPos = (this._renderedTrackScrollLeft / this.doc.getBarWidth());
+                this.doc.channelScrollPos = (this._renderedTrackScrollTop / ChannelRow.patternHeight);
             };
             this._disableCtrlContextMenu = (event) => {
                 if (event.ctrlKey) {

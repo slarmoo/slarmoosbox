@@ -5282,6 +5282,7 @@ var beepbox = (function (exports) {
         "ultrabox dark": `
 :root {
 /*--mod-title: #CCCCCC;*/
+--mod-title: #FF8EC5;
 --loop-accent: #CCCCCC;
 --playhead: #CCCCCC;
 /*--primary-text: #CCCCCC;
@@ -23348,6 +23349,9 @@ var beepbox = (function (exports) {
     class MediaSessionIntegration {
         constructor() {
             this.audioTag = document.createElement("audio");
+            this._isMediaSessionAvailable = ("mediaSession" in navigator) && typeof MediaMetadata !== "undefined";
+            if (!this._isMediaSessionAvailable)
+                return;
             this.audioTag.src = "silence.mp3";
             this.audioTag.loop = true;
             document.body.appendChild(this.audioTag);
@@ -23386,16 +23390,22 @@ var beepbox = (function (exports) {
             });
         }
         playMediaSession() {
-            this.audioTag.play();
-            navigator.mediaSession.playbackState = "playing";
+            if (this._isMediaSessionAvailable) {
+                this.audioTag.play();
+                navigator.mediaSession.playbackState = "playing";
+            }
         }
         pauseMediaSession() {
-            this.audioTag.pause();
-            navigator.mediaSession.playbackState = "paused";
+            if (this._isMediaSessionAvailable) {
+                this.audioTag.pause();
+                navigator.mediaSession.playbackState = "paused";
+            }
         }
         updateMediaSessionTitle(newTitle) {
-            if (navigator.mediaSession.metadata != null && newTitle != undefined)
-                navigator.mediaSession.metadata.title = newTitle;
+            if (this._isMediaSessionAvailable) {
+                if (navigator.mediaSession.metadata != null && newTitle != undefined)
+                    navigator.mediaSession.metadata.title = newTitle;
+            }
         }
     }
 
